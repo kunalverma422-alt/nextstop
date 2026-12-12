@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>NextStop — Your Personal Move to Germany</title>
+  <!-- Viewport configuration for mobile responsiveness and notched devices -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F9F6F1">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NextStop">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description"
+    content="NextStop: one personal plan for your move to Germany, from before you fly until the day you leave.">
+
+  <!-- Load Tailwind CSS for fluid, mobile-first and desktop-adaptive styling -->
+  <script src="https://cdn.tailwindcss.com/"></script>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans for clean, readable typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com/">
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Tailwind Configuration for Brand Design Tokens -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sand: {
+              50: '#FCFBF8',
+              100: '#F9F6F1',
+              200: '#EFEAE0',
+              300: '#E2D9C8',
+            },
+            teal: {
+              900: '#0A292D',
+              800: '#103D42',
+              700: '#17545B',
+              100: '#E3F1F2',
+            },
+            amber: {
+              500: '#D97706',
+              100: '#FEF3C7',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Smooth scrolling and safe-area padding for mobile devices */
+    html,
+    body {
+      background-color: #F9F6F1;
+      color: #0A292D;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #F9F6F1;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #D5CBB8;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8AC96;
+    }
+
+    /* Safe bottom spacing for iOS/Android mobile navigation */
+    .pb-safe {
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Smooth transitions for interactive cards */
+    .task-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.2s ease;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-900 selection:text-sand-100">
+
+  <!-- Toast Notification Container (Replaces alert() for non-intrusive feedback) -->
+  <div id="toastContainer"
+    class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Mobile & Tablet Header (Hidden on Large Desktop where Sidebar takes over) -->
+  <header
+    class="lg:hidden sticky top-0 z-30 bg-sand-100/95 backdrop-blur-md border-b border-sand-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <!-- Inline SVG Brand Icon (Crisp at all DPIs, zero external dependencies) -->
+      <div class="w-9 h-9 rounded-xl bg-teal-900 flex items-center justify-center text-sand-100 shadow-sm shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-display font-bold text-lg leading-tight text-teal-900">NextStop</h1>
+        <p class="text-xs text-teal-900/65">Germany Relocation Plan</p>
+      </div>
+    </div>
+
+    <!-- Compact Progress Badge on Mobile -->
+    <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-sand-200 shadow-xs">
+      <span id="mobileProgressText" class="text-xs font-semibold text-teal-900">0%</span>
+      <div class="w-12 h-2 bg-sand-200 rounded-full overflow-hidden">
+        <div id="mobileProgressBar" class="h-full bg-teal-800 rounded-full transition-all duration-300"
+          style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Application Shell: Responsive Flex/Grid Layout -->
+  <div class="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto">
+
+    <!-- Desktop Sidebar Navigation (Visible on Laptops & Desktops lg+) -->
+    <aside
+      class="hidden lg:flex lg:w-80 lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-sand-200 bg-sand-50/70 p-6 justify-between">
+      <div>
+        <!-- Brand Header -->
+        <div class="flex items-center gap-3.5 mb-8">
+          <div class="w-11 h-11 rounded-2xl bg-teal-900 flex items-center justify-center text-sand-100 shadow-md">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-xl text-teal-900 tracking-tight">NextStop</h1>
+            <p class="text-xs font-medium text-teal-900/60">Germany Move Checklist</p>
+          </div>
+        </div>
+
+        <!-- Overall Progress Card -->
+        <div class="bg-white rounded-2xl p-4 border border-sand-200 shadow-xs mb-6">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-teal-900/60">Overall Readiness</span>
+            <span id="desktopProgressText" class="text-sm font-bold text-teal-900">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-sand-200 rounded-full overflow-hidden mb-2">
+            <div id="desktopProgressBar" class="h-full bg-teal-900 rounded-full transition-all duration-300"
+              style="width: 0%"></div>
+          </div>
+          <p id="desktopProgressSubtext" class="text-xs text-teal-900/70">0 of 12 steps completed</p>
+        </div>
+
+        <!-- Desktop Stage Navigation -->
+        <nav aria-label="Journey Stages" class="space-y-1.5" id="desktopNav">
+          <!-- Populated dynamically via JS -->
+        </nav>
+      </div>
+
+      <!-- Profile / City Quick Selector & Reset -->
+      <div class="pt-4 border-t border-sand-200 space-y-3">
+        <div>
+          <label for="citySelectDesktop" class="block text-xs font-semibold text-teal-900/70 mb-1">Destination City</label>
+          <select id="citySelectDesktop" onchange="updateCity(this.value)" class="w-full rounded-xl border border-sand-300 bg-white px-3 py-2.5 text-sm font-medium text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-800">
+            <option value="Berlin">Berlin</option>
+            <option value="Munich">Munich (München)</option>
+            <option value="Düsseldorf" selected>Düsseldorf</option>
+            <option value="Hamburg">Hamburg</option>
+            <option value="Frankfurt">Frankfurt am Main</option>
+          </select>
+        </div>
+        <button type="button" onclick="openAutoEmailModal('housing')" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition flex items-center justify-center gap-2 shadow-xs">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+          Auto Email Drafter
+        </button>
+        <button type="button" onclick="exportPlanSummary()" class="w-full py-2.5 px-4 rounded-xl bg-teal-900 hover:bg-teal-800 text-sand-100 text-sm font-semibold transition flex items-center justify-center gap-2 shadow-xs">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+          </svg>
+          Copy Plan Summary
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 px-4 py-5 sm:px-6 lg:px-10 lg:py-8 pb-safe lg:pb-12 max-w-4xl w-full">
+
+      <!-- Mobile City Selector & Quick Action Bar (Always visible on Mobile/Tablet) -->
+      <div class="lg:hidden flex flex-col gap-2.5 mb-5 bg-white p-3.5 rounded-2xl border border-sand-200 shadow-xs">
+        <div class="flex items-center gap-2 w-full">
+          <span class="text-xs font-semibold text-teal-900/60 shrink-0">City:</span>
+          <select id="citySelectMobile" onchange="updateCity(this.value)" class="flex-1 rounded-xl border border-sand-300 bg-sand-50 px-3 py-2 text-sm font-semibold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-800">
+            <option value="Berlin">Berlin</option>
+            <option value="Munich">Munich (München)</option>
+            <option value="Düsseldorf" selected>Düsseldorf</option>
+            <option value="Hamburg">Hamburg</option>
+            <option value="Frankfurt">Frankfurt am Main</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2 w-full">
+          <button type="button" onclick="openAutoEmailModal('housing')" class="py-2.5 px-3 rounded-xl bg-amber-600 text-white text-xs font-semibold active:bg-amber-700 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+            Auto Email Draft
+          </button>
+          <button type="button" onclick="exportPlanSummary()" class="py-2.5 px-3 rounded-xl bg-teal-900 text-sand-100 text-xs font-semibold active:bg-teal-800 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            Copy Summary
+          </button>
+        </div>
+      </div>
+
+      <!-- Departure / Leaving Date & Automated Email Trigger Banner -->
+      <div class="mb-6 bg-white rounded-2xl p-4 sm:p-5 border border-sand-300 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide">
+                Smart Timeline & Auto-Drafts
+              </span>
+            </div>
+            <h3 class="font-display font-bold text-base sm:text-lg text-teal-900">
+              Checkout / Leaving Germany Date
+            </h3>
+            <p id="deadlineSummaryText" class="text-xs sm:text-sm text-teal-900/75 mt-0.5">
+              Set your leaving date to automatically calculate notice deadlines and pre-fill German cancellation
+              letters.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <input
+              type="date"
+              id="leavingDateInput"
+              onchange="updateLeavingDate(this.value)"
+              aria-label="Checkout or Leaving Date"
+              class="rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-sm font-semibold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-800"
+            >
+            <button
+              type="button"
+              onclick="openAutoEmailModal('housing')"
+              class="px-4 py-2.5 rounded-xl bg-teal-900 hover:bg-teal-800 text-sand-100 text-sm font-semibold transition flex items-center justify-center gap-2 shadow-xs"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+              </svg>
+              Generate Auto Draft
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Header & Filter Controls -->
+      <div class="mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span id="stageBadge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-900 mb-2">
+              Phase 1 of 4
+            </span>
+            <h2 id="stageTitle" class="font-display font-bold text-2xl sm:text-3xl text-teal-900 tracking-tight">
+              Before You Fly
+            </h2>
+            <p id="stageSubtitle" class="text-sm sm:text-base text-teal-900/75 mt-1">
+              Essential paperwork, visa steps, and financial setup before departing for
+              <span class="font-semibold text-teal-900 city-label">Düsseldorf</span>.
+            </p>
+          </div>
+
+          <!-- Filter Toggle (All vs Pending) -->
+          <div class="flex items-center bg-sand-200/70 p-1 rounded-xl self-start sm:self-auto shrink-0">
+            <button type="button" id="filterAllBtn" onclick="setFilter('all')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-teal-900 shadow-xs transition">
+              All Steps
+            </button>
+            <button type="button" id="filterPendingBtn" onclick="setFilter('pending')" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-900/70 hover:text-teal-900 transition">
+              Remaining
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Step Adder Form -->
+      <form onsubmit="addCustomTask(event)" class="mb-6 flex flex-col sm:flex-row gap-2.5">
+        <input
+          type="text"
+          id="customTaskInput"
+          placeholder="Add a personal reminder to this stage..."
+          class="flex-1 rounded-xl border border-sand-300 bg-white px-4 py-3 text-sm text-teal-900 placeholder:text-teal-900/40 focus:outline-none focus:ring-2 focus:ring-teal-800 shadow-xs"
+          required
+        >
+        <button
+          type="submit"
+          class="px-5 py-3 rounded-xl bg-teal-900 hover:bg-teal-800 text-sand-100 text-sm font-semibold transition shadow-xs shrink-0 flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add Step
+        </button>
+      </form>
+
+      <!-- Action & Portal Cards Container -->
+      <div id="taskListContainer" class="space-y-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Stage Navigation Footer Buttons (Always clearly visible above bottom nav on mobile) -->
+      <div class="mt-8 pt-6 border-t border-sand-200 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" id="prevStageBtn" onclick="navigateStage(-1)" class="flex-1 sm:flex-initial justify-center px-4 py-3 rounded-xl border border-sand-300 bg-white hover:bg-sand-50 text-teal-900 text-sm font-semibold transition disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          Previous Phase
+        </button>
+
+        <button type="button" id="nextStageBtn" onclick="navigateStage(1)" class="flex-1 sm:flex-initial justify-center px-5 py-3 rounded-xl bg-teal-900 hover:bg-teal-800 text-sand-100 text-sm font-semibold transition disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2 shadow-xs">
+          Next Phase
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Bottom Tab Navigation Bar for Mobile & Tablet Screens (Hidden on Desktop lg+) -->
+  <nav aria-label="Mobile Stage Navigation"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-sand-200 bottom-nav-safe shadow-[0_-4px_16px_rgba(10,41,45,0.06)]">
+    <div id="mobileNav" class="grid grid-cols-4 gap-1 px-2 py-1.5">
+      <!-- Populated dynamically via JS -->
+    </div>
+  </nav>
+
+  <!-- Automated Email Drafter Modal -->
+  <div id="autoEmailModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-teal-900/60 backdrop-blur-xs p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-2xl border border-sand-200 shadow-2xl overflow-hidden my-auto">
+      <!-- Modal Header -->
+      <div class="bg-teal-900 text-sand-100 px-5 py-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Automated Bilingual Drafter</span>
+          <h3 class="font-display font-bold text-lg sm:text-xl">Pre-Drafted Official Email</h3>
+        </div>
+        <button type="button" onclick="closeAutoEmailModal()" class="p-2 rounded-xl bg-teal-800 hover:bg-teal-700 text-sand-100 transition" aria-label="Close modal">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Controls -->
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="draftTemplateSelect" class="block text-xs font-semibold text-teal-900/75 mb-1">Email Purpose / Template</label>
+            <select id="draftTemplateSelect" onchange="generateEmailDraft()" class="w-full rounded-xl border border-sand-300 bg-sand-50 px-3 py-2.5 text-sm font-semibold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-800">
+              <option value="housing">Apartment Termination (Wohnungskündigung)</option>
+              <option value="insurance">Health Insurance Exit (Krankenkasse Kündigung)</option>
+              <option value="contracts">Internet / Gym / Telecom Cancellation</option>
+              <option value="landlord_form">Request Wohnungsgeberbestätigung (Arrival)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="modalLeavingDate" class="block text-xs font-semibold text-teal-900/75 mb-1">Checkout / Effective Date</label>
+            <input type="date" id="modalLeavingDate" onchange="updateLeavingDate(this.value)" class="w-full rounded-xl border border-sand-300 bg-sand-50 px-3 py-2.5 text-sm font-semibold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-800">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="draftFullName" class="block text-xs font-semibold text-teal-900/75 mb-1">Your Full Name</label>
+            <input type="text" id="draftFullName" oninput="generateEmailDraft()" placeholder="e.g. Alex Rivera" class="w-full rounded-xl border border-sand-300 bg-white px-3 py-2 text-sm text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-800">
+          </div>
+          <div>
+            <label for="draftRecipientEmail" class="block text-xs font-semibold text-teal-900/75 mb-1">Recipient Email (Landlord / Provider)</label>
+            <input type="email" id="draftRecipientEmail" oninput="generateEmailDraft()" placeholder="e.g. vermieter@example.de" class="w-full rounded-xl border border-sand-300 bg-white px-3 py-2 text-sm text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-800">
+          </div>
+        </div>
+
+        <!-- Subject Line -->
+        <div>
+          <label for="draftSubjectOutput" class="block text-xs font-semibold text-teal-900/75 mb-1">Auto-Generated Subject</label>
+          <input type="text" id="draftSubjectOutput" readonly class="w-full rounded-xl border border-sand-200 bg-sand-100 px-3.5 py-2 text-sm font-semibold text-teal-900">
+        </div>
+
+        <!-- Email Body -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="draftBodyOutput" class="block text-xs font-semibold text-teal-900/75">Pre-Drafted Message (German + English)</label>
+            <span id="noticeBadge" class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md"></span>
+          </div>
+          <textarea id="draftBodyOutput" rows="8" class="w-full rounded-xl border border-sand-300 bg-sand-50/60 p-3.5 text-xs sm:text-sm font-mono text-teal-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-teal-800"></textarea>
+        </div>
+
+        <!-- Modal Action Buttons -->
+        <div
+          class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-sand-200">
+          <button type="button" onclick="copyEmailDraft()" class="px-4 py-2.5 rounded-xl border border-sand-300 bg-white hover:bg-sand-50 text-teal-900 text-sm font-semibold transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            Copy Draft Text
+          </button>
+          <a id="mailtoLaunchBtn" href="#"
+            class="px-5 py-2.5 rounded-xl bg-teal-900 hover:bg-teal-800 text-sand-100 text-sm font-semibold transition flex items-center justify-center gap-2 shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+            Open in Mail App
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden textarea for safe clipboard fallback -->
+  <textarea id="clipboardHelper" class="sr-only" aria-hidden="true"></textarea>
+
+  <script>
+    /**
+     * Official City Portals for Anmeldung, Abmeldung & Insurance
+     */
+    const CITY_PORTALS = {
+      'Düsseldorf': {
+        anmeldungUrl: 'https://www.duesseldorf.de/buergerservice/dienstleistungen/anmeldung-eines-wohnsitzes',
+        abmeldungUrl: 'https://www.duesseldorf.de/buergerservice/dienstleistungen/abmeldung-eines-wohnsitzes',
+        auslaenderUrl: 'https://www.duesseldorf.de/auslaenderamt'
+      },
+      'Berlin': {
+        anmeldungUrl: 'https://service.berlin.de/dienstleistung/120686/',
+        abmeldungUrl: 'https://service.berlin.de/dienstleistung/120335/',
+        auslaenderUrl: 'https://www.berlin.de/einwanderung/'
+      },
+      'Munich': {
+        anmeldungUrl: 'https://stadt.muenchen.de/service/info/hauptabteilung-ii-buergerangelegenheiten/1063475/',
+        abmeldungUrl: 'https://stadt.muenchen.de/service/info/hauptabteilung-ii-buergerangelegenheiten/1063512/',
+        auslaenderUrl: 'https://stadt.muenchen.de/infos/auslaenderbehoerde.html'
+      },
+      'Hamburg': {
+        anmeldungUrl: 'https://www.hamburg.de/service/info/11257631/',
+        abmeldungUrl: 'https://www.hamburg.de/service/info/11257635/',
+        auslaenderUrl: 'https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-inneres-und-sport/aemter/amt-fuer-migration'
+      },
+      'Frankfurt': {
+        anmeldungUrl: 'https://frankfurt.de/leistungen/Meldewesen-und-Ausweise-8957819/An--Um--und-Abmeldung-8957824/Wohnsitz-anmelden',
+        abmeldungUrl: 'https://frankfurt.de/leistungen/Meldewesen-und-Ausweise-8957819/An--Um--und-Abmeldung-8957824/Wohnsitz-abmelden',
+        auslaenderUrl: 'https://frankfurt.de/leistungen/Auslaenderangelegenheiten-8957828'
+      }
+    };
+
+    /**
+     * NextStop Relocation Data & Automated Action Workflows
+     */
+    const INITIAL_STAGES = [
+      {
+        id: 'before-fly',
+        shortTitle: 'Before Flight',
+        phaseLabel: 'Phase 1 of 4',
+        title: 'Before You Fly',
+        subtitle: 'Secure your entry visa, proof of funds, and initial health coverage before boarding.',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>`,
+        tasks: [
+          {
+            id: 't1',
+            title: 'National Visa (Visum) & Passport Validity',
+            desc: 'Ensure your passport has at least 12 months validity and collect your entry visa or prepare Schengen visa-free entry documents.',
+            tag: 'Mandatory',
+            tip: 'Bring 3 biometric passport photos (35x45mm) — German offices require strict biometric standards.',
+            externalLink: { label: 'German Visa Navigator', url: 'https://digital.diplo.de/navigator/en/visa' },
+            completed: false
+          },
+          {
+            id: 't2',
+            title: 'Blocked Account (Sperrkonto) or Work Contract',
+            desc: 'Confirm your blocked account balance or signed German employment contract as proof of financial means.',
+            tag: 'Finance',
+            tip: 'Print out the official confirmation PDF; border control and Ausländerbehörde often ask for paper copies.',
+            completed: false
+          },
+          {
+            id: 't3',
+            title: 'Incoming & German Health Insurance Setup',
+            desc: 'Activate temporary incoming travel insurance and pre-register for German statutory health insurance (Krankenkasse).',
+            tag: 'Insurance',
+            tip: 'Keep the policy certificate accessible offline on your phone and printed in your carry-on.',
+            externalLink: { label: 'TK Public Insurance Portal', url: 'https://www.tk.de/en' },
+            completed: false
+          }
+        ]
+      },
+      {
+        id: 'first-weeks',
+        shortTitle: 'First 14 Days',
+        phaseLabel: 'Phase 2 of 4',
+        title: 'First 14 Days in Germany',
+        subtitle: 'Book your Anmeldung appointment and generate your landlord confirmation email.',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>`,
+        tasks: [
+          {
+            id: 't4',
+            title: 'Request Wohnungsgeberbestätigung from Landlord',
+            desc: 'Generate an automated bilingual email requesting the mandatory signed landlord confirmation form.',
+            tag: 'Auto Email',
+            tip: 'A rental contract alone is NOT enough for city registration — you must have this specific form.',
+            draftTemplate: 'landlord_form',
+            draftLabel: 'Draft Landlord Email',
+            completed: false
+          },
+          {
+            id: 't5',
+            title: 'City Address Registration (Anmeldung)',
+            desc: 'Book your Bürgeramt appointment within 14 days of moving in to receive your Meldebescheinigung.',
+            tag: 'Official Portal',
+            tip: 'Check Bürgeramt appointment slots early at 7:30 AM local time when same-day cancellations open.',
+            cityLinkKey: 'anmeldungUrl',
+            cityLinkLabel: 'Open Anmeldung Portal',
+            completed: false
+          },
+          {
+            id: 't6',
+            title: 'Receive Tax ID (Steuer-ID)',
+            desc: 'Wait 1–2 weeks after Anmeldung for your 11-digit Steueridentifikationsnummer to arrive by physical post.',
+            tag: 'Tax & Payroll',
+            tip: 'Put your surname clearly on your apartment mailbox immediately so German post does not return your letter.',
+            completed: false
+          }
+        ]
+      },
+      {
+        id: 'settling-in',
+        shortTitle: 'Settling In',
+        phaseLabel: 'Phase 3 of 4',
+        title: 'Settling In & Permits',
+        subtitle: 'Activate statutory health insurance, banking, and your residence permit.',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>`,
+        tasks: [
+          {
+            id: 't7',
+            title: 'Activate German Health Insurance (Krankenkasse)',
+            desc: 'Complete your enrollment with a German statutory provider (TK, Barmer, AOK) and send your certificate to HR/University.',
+            tag: 'Insurance Link',
+            tip: 'Your insurance card (Gesundheitskarte) arrives by mail once you upload a biometric passport photo.',
+            externalLink: { label: 'Compare & Enroll (TK / Barmer)', url: 'https://www.krankenkassen.de/gesetzliche-krankenkassen/krankenkassen-liste/' },
+            completed: false
+          },
+          {
+            id: 't8',
+            title: 'Open a German IBAN Bank Account',
+            desc: 'Set up a Girokonto with a DE IBAN for salary payments, SEPA direct debits, and rent transfers.',
+            tag: 'Banking',
+            tip: 'Most providers verify identity via PostIdent or VideoIdent using your passport and Meldebescheinigung.',
+            completed: false
+          },
+          {
+            id: 't9',
+            title: 'Residence Permit (Aufenthaltstitel) Appointment',
+            desc: 'Submit your biometric appointment and documents at the local Ausländerbehörde before your entry visa expires.',
+            tag: 'Immigration',
+            tip: 'Applying before expiration automatically extends your legal stay until your appointment date.',
+            cityLinkKey: 'auslaenderUrl',
+            cityLinkLabel: 'Open Immigration Office',
+            completed: false
+          }
+        ]
+      },
+      {
+        id: 'leaving-germany',
+        shortTitle: 'Departure',
+        phaseLabel: 'Phase 4 of 4',
+        title: 'Checkout & Leaving Germany',
+        subtitle: 'Auto-generate cancellation emails tied to your checkout date and file your Abmeldung.',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>`,
+        tasks: [
+          {
+            id: 't10',
+            title: 'Apartment Termination Email (Wohnungskündigung)',
+            desc: 'Send your signed written termination notice to your landlord with your exact checkout date (usually 3 months notice).',
+            tag: 'Auto Email',
+            tip: 'German rental notice must arrive by the 3rd working day of the month to count for that month.',
+            draftTemplate: 'housing',
+            draftLabel: 'Pre-Draft Apartment Notice',
+            completed: false
+          },
+          {
+            id: 't11',
+            title: 'City Address Deregistration (Abmeldung)',
+            desc: 'Deregister at the Bürgeramt up to 7 days before your leaving date to obtain your Abmeldebestätigung.',
+            tag: 'Official Portal',
+            tip: 'Your Abmeldebestätigung allows immediate termination of German health insurance and Rundfunkbeitrag.',
+            cityLinkKey: 'abmeldungUrl',
+            cityLinkLabel: 'Open Abmeldung Portal',
+            completed: false
+          },
+          {
+            id: 't12',
+            title: 'Cancel Health Insurance & Utility Contracts',
+            desc: 'Auto-draft special termination notices (Sonderkündigung) for your Krankenkasse, internet, and gym using your departure date.',
+            tag: 'Auto Email',
+            tip: 'Attach your Abmeldebestätigung PDF so providers stop billing on your exact departure date.',
+            draftTemplate: 'insurance',
+            draftLabel: 'Pre-Draft Insurance Exit',
+            completed: false
+          }
+        ]
+      }
+    ];
+
+    // Default leaving date 90 days from today so drafts work immediately out-of-the-box
+    function getDefaultLeavingDate() {
+      const d = new Date();
+      d.setDate(d.getDate() + 90);
+      return d.toISOString().split('T')[0];
+    }
+
+    // Application State
+    let appState = {
+      currentStageIndex: 0,
+      city: 'Düsseldorf',
+      leavingDate: getDefaultLeavingDate(),
+      fullName: '',
+      recipientEmail: '',
+      filter: 'all',
+      expandedTips: {},
+      stages: JSON.parse(JSON.stringify(INITIAL_STAGES))
+    };
+
+    const STORAGE_KEY = 'nextstop_germany_prototype_v2';
+
+    /**
+     * Load saved progress from localStorage safely
+     */
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.stages)) {
+            appState = { ...appState, ...parsed };
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load saved state:', err);
+      }
+    }
+
+    /**
+     * Persist current state to localStorage safely
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Could not save state:', err);
+      }
+    }
+
+    /**
+     * Format ISO YYYY-MM-DD date into German DD.MM.YYYY and readable English
+     */
+    function formatDates(isoDate) {
+      if (!isoDate) return { de: '[DD.MM.YYYY]', en: '[Departure Date]' };
+      const [y, m, d] = isoDate.split('-');
+      const dateObj = new Date(Number(y), Number(m) - 1, Number(d));
+      const en = dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      return { de: `${d}.${m}.${y}`, en };
+    }
+
+    /**
+     * Update checkout / leaving date and recalculate deadlines
+     */
+    function updateLeavingDate(newDate) {
+      if (!newDate) return;
+      appState.leavingDate = newDate;
+      document.getElementById('leavingDateInput').value = newDate;
+      const modalDateEl = document.getElementById('modalLeavingDate');
+      if (modalDateEl) modalDateEl.value = newDate;
+      saveState();
+      renderApp();
+      if (!document.getElementById('autoEmailModal').classList.contains('hidden')) {
+        generateEmailDraft();
+      }
+      showToast(`Checkout date set to ${formatDates(newDate).de}`);
+    }
+
+    /**
+     * Open Automated Email Drafter Modal with selected template
+     */
+    function openAutoEmailModal(templateKey = 'housing') {
+      const modal = document.getElementById('autoEmailModal');
+      document.getElementById('draftTemplateSelect').value = templateKey;
+      document.getElementById('modalLeavingDate').value = appState.leavingDate;
+      document.getElementById('draftFullName').value = appState.fullName || '';
+      document.getElementById('draftRecipientEmail').value = appState.recipientEmail || '';
+      generateEmailDraft();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAutoEmailModal() {
+      const modal = document.getElementById('autoEmailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Dynamically generate bilingual German/English pre-drafted email based on leaving date & city
+     */
+    function generateEmailDraft() {
+      const template = document.getElementById('draftTemplateSelect').value;
+      const fullName = document.getElementById('draftFullName').value.trim() || '[Your Full Name]';
+      const recipient = document.getElementById('draftRecipientEmail').value.trim();
+      appState.fullName = document.getElementById('draftFullName').value;
+      appState.recipientEmail = recipient;
+      saveState();
+
+      const dates = formatDates(appState.leavingDate);
+      const city = appState.city;
+      let subject = '';
+      let body = '';
+      let noticeInfo = '';
+
+      if (template === 'housing') {
+        noticeInfo = '3-Month Statutory Notice';
+        subject = `Kündigung des Mietvertrags zum ${dates.de} – ${fullName}`;
+        body = `Sehr geehrte Damen und Herren,
+
+hiermit kündige ich meinen bestehenden Mietvertrag in ${city} fristgerecht zum Auszugsdatum am ${dates.de}.
+
+Bitte bestätigen Sie mir den Erhalt dieser Kündigung sowie das Beendigungsdatum schriftlich und teilen Sie mir einen Termin für die Wohnungsübergabe (Übergabeprotokoll) mit.
+
+English Translation:
+Dear Sir or Madam,
+
+I hereby give formal notice to terminate my tenancy agreement in ${city}, effective on my checkout date of ${dates.en} (${dates.de}).
+
+Please confirm receipt of this termination notice in writing and let me know a convenient date for the final apartment handover protocol.
+
+Mit freundlichen Grüßen / Kind regards,
+${fullName}`;
+      } else if (template === 'insurance') {
+        noticeInfo = 'Attach Abmeldebestätigung';
+        subject = `Kündigung der Krankenversicherung wegen Wegzug ins Ausland zum ${dates.de} – ${fullName}`;
+        body = `Sehr geehrte Damen und Herren,
+
+hiermit kündige ich meine Mitgliedschaft bei Ihrer Krankenkasse zum ${dates.de}, da ich Deutschland zu diesem Datum dauerhaft verlasse.
+
+Die amtliche Abmeldebestätigung der Stadt ${city} reiche ich unverzüglich nach bzw. füge sie diesem Schreiben bei. Bitte senden Sie mir eine schriftliche Kündigungsbestätigung zu.
+
+English Translation:
+Dear Sir or Madam,
+
+I hereby cancel my health insurance membership effective ${dates.en} (${dates.de}), as I am permanently leaving Germany on this date.
+
+I have attached (or will immediately forward) my official deregistration certificate (Abmeldebestätigung) from ${city}. Please send written confirmation of my cancellation.
+
+Mit freundlichen Grüßen / Kind regards,
+${fullName}`;
+      } else if (template === 'contracts') {
+        noticeInfo = 'Telecom / Gym / Utilities';
+        subject = `Sonderkündigung wegen Umzug ins Ausland zum ${dates.de} – ${fullName}`;
+        body = `Sehr geehrte Damen und Herren,
+
+hiermit kündige ich meinen bestehenden Vertrag (Kundennummer: [Ihre Kundennummer]) aufgrund meines Umzugs ins Ausland zum ${dates.de}.
+
+Eine Kopie meiner Abmeldebestätigung aus ${city} füge ich als Nachweis bei. Bitte bestätigen Sie das Vertragsende schriftlich.
+
+English Translation:
+Dear Sir or Madam,
+
+I hereby terminate my contract (Customer ID: [Your ID]) effective ${dates.en} (${dates.de}) due to relocation abroad.
+
+Please find my deregistration confirmation from ${city} attached. Kindly confirm the termination date in writing.
+
+Mit freundlichen Grüßen / Kind regards,
+${fullName}`;
+      } else {
+        noticeInfo = 'Needed within 14 Days';
+        subject = `Bitte um Ausstellung der Wohnungsgeberbestätigung (§ 19 BMG) – ${fullName}`;
+        body = `Sehr geehrte Damen und Herren,
+
+für meine behördliche Anmeldung beim Bürgeramt in ${city} benötige ich gemäß § 19 Bundesmeldegesetz die ausgefüllte und unterschriebene Wohnungsgeberbestätigung.
+
+Könnten Sie mir dieses Formular bitte kurzfristig per E-Mail oder unterschrieben zukommen lassen? Vielen Dank im Voraus!
+
+English Translation:
+Dear Sir or Madam,
+
+For my mandatory address registration (Anmeldung) at the Bürgeramt in ${city}, I require the completed and signed landlord confirmation form (Wohnungsgeberbestätigung) pursuant to § 19 BMG.
+
+Could you please send me this signed form at your earliest convenience? Thank you very much in advance!
+
+Mit freundlichen Grüßen / Kind regards,
+${fullName}`;
+      }
+
+      document.getElementById('draftSubjectOutput').value = subject;
+      document.getElementById('draftBodyOutput').value = body;
+      document.getElementById('noticeBadge').textContent = noticeInfo;
+
+      const mailtoHref = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      document.getElementById('mailtoLaunchBtn').setAttribute('href', mailtoHref);
+    }
+
+    function copyEmailDraft() {
+      const subject = document.getElementById('draftSubjectOutput').value;
+      const body = document.getElementById('draftBodyOutput').value;
+      const helper = document.getElementById('clipboardHelper');
+      helper.value = `Subject: ${subject}\n\n${body}`;
+      helper.select();
+      try {
+        document.execCommand('copy');
+        showToast('Pre-drafted email copied to clipboard!');
+      } catch (err) {
+        showToast('Please select and copy the text manually.');
+      }
+    }
+
+    /**
+     * Non-intrusive toast notification (strictly avoids alert())
+     */
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'bg-teal-900 text-sand-100 text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-teal-700 flex items-center justify-between gap-3 transition-all duration-300 opacity-0 translate-y-[-8px] pointer-events-auto';
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button type="button" onclick="this.parentElement.remove()" class="text-sand-100/70 hover:text-white p-1" aria-label="Dismiss">✕</button>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-[-8px]');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    /**
+     * Update destination city across mobile and desktop selectors
+     */
+    function updateCity(newCity) {
+      appState.city = newCity;
+      document.getElementById('citySelectDesktop').value = newCity;
+      document.getElementById('citySelectMobile').value = newCity;
+      saveState();
+      renderApp();
+      showToast(`Destination updated to ${newCity}`);
+    }
+
+    /**
+     * Switch active phase/stage
+     */
+    function selectStage(index) {
+      if (index >= 0 && index < appState.stages.length) {
+        appState.currentStageIndex = index;
+        saveState();
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    /**
+     * Navigate to next/previous stage
+     */
+    function navigateStage(delta) {
+      selectStage(appState.currentStageIndex + delta);
+    }
+
+    /**
+     * Filter between 'all' and 'pending' tasks
+     */
+    function setFilter(filterType) {
+      appState.filter = filterType;
+      saveState();
+      renderApp();
+    }
+
+    /**
+     * Toggle completion status of a task
+     */
+    function toggleTask(taskId) {
+      const stage = appState.stages[appState.currentStageIndex];
+      const task = stage.tasks.find(t => t.id === taskId);
+      if (task) {
+        task.completed = !task.completed;
+        saveState();
+        renderApp();
+      }
+    }
+
+    /**
+     * Toggle insider tip visibility on a task card
+     */
+    function toggleTip(taskId) {
+      appState.expandedTips[taskId] = !appState.expandedTips[taskId];
+      renderApp();
+    }
+
+    /**
+     * Add a user-created custom task to the current stage
+     */
+    function addCustomTask(event) {
+      event.preventDefault();
+      const input = document.getElementById('customTaskInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const stage = appState.stages[appState.currentStageIndex];
+      stage.tasks.unshift({
+        id: 'custom-' + Date.now(),
+        title: text,
+        desc: `Personal action item for ${appState.city}.`,
+        tag: 'Personal',
+        tip: '',
+        completed: false,
+        isCustom: true
+      });
+
+      input.value = '';
+      saveState();
+      renderApp();
+      showToast('Added personal step to ' + stage.shortTitle);
+    }
+
+    /**
+     * Delete a user-created custom task
+     */
+    function deleteCustomTask(taskId) {
+      const stage = appState.stages[appState.currentStageIndex];
+      stage.tasks = stage.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderApp();
+      showToast('Removed personal step');
+    }
+
+    /**
+     * Copy formatted checklist summary to clipboard using execCommand fallback
+     */
+    function exportPlanSummary() {
+      const dates = formatDates(appState.leavingDate);
+      let lines = [
+        `NextStop — Move to ${appState.city} Plan`,
+        `Checkout / Leaving Date: ${dates.de}`,
+        `====================================`
+      ];
+      appState.stages.forEach((stage, idx) => {
+        lines.push(`\n${idx + 1}. ${stage.title}`);
+        stage.tasks.forEach(t => {
+          lines.push(`  [${t.completed ? 'x' : ' '}] ${t.title}`);
+        });
+      });
+
+      const helper = document.getElementById('clipboardHelper');
+      helper.value = lines.join('\n');
+      helper.select();
+      try {
+        document.execCommand('copy');
+        showToast('Plan summary copied to clipboard!');
+      } catch (err) {
+        showToast('Unable to copy automatically.');
+      }
+    }
+
+    /**
+     * Calculate total and per-stage completion statistics
+     */
+    function getStats() {
+      let total = 0;
+      let done = 0;
+      appState.stages.forEach(stage => {
+        total += stage.tasks.length;
+        done += stage.tasks.filter(t => t.completed).length;
+      });
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      return { total, done, pct };
+    }
+
+    /**
+     * Main UI Render Function
+     */
+    function renderApp() {
+      const stats = getStats();
+      const currentStage = appState.stages[appState.currentStageIndex];
+      const cityPortal = CITY_PORTALS[appState.city] || CITY_PORTALS['Düsseldorf'];
+
+      // Sync city dropdowns & leaving date
+      document.getElementById('citySelectDesktop').value = appState.city;
+      document.getElementById('citySelectMobile').value = appState.city;
+      document.getElementById('leavingDateInput').value = appState.leavingDate;
+
+      // Update dynamic deadline summary banner
+      if (appState.leavingDate) {
+        const [y, m, d] = appState.leavingDate.split('-').map(Number);
+        const leaveObj = new Date(y, m - 1, d);
+        const housingDeadline = new Date(y, m - 4, 3);
+        const abmeldungStart = new Date(y, m - 1, d - 7);
+        const fmt = (dt) => dt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        document.getElementById('deadlineSummaryText').innerHTML =
+          `Leaving <strong>${fmt(leaveObj)}</strong> • Send apartment notice by <strong>${fmt(housingDeadline)}</strong> • File ${appState.city} Abmeldung from <strong>${fmt(abmeldungStart)}</strong>.`;
+      }
+
+      // Update Progress Bars (Mobile & Desktop)
+      document.getElementById('mobileProgressText').textContent = `${stats.pct}%`;
+      document.getElementById('mobileProgressBar').style.width = `${stats.pct}%`;
+      document.getElementById('desktopProgressText').textContent = `${stats.pct}%`;
+      document.getElementById('desktopProgressBar').style.width = `${stats.pct}%`;
+      document.getElementById('desktopProgressSubtext').textContent = `${stats.done} of ${stats.total} steps completed`;
+
+      // Render Desktop Sidebar Nav
+      const desktopNav = document.getElementById('desktopNav');
+      desktopNav.innerHTML = appState.stages.map((stage, idx) => {
+        const isActive = idx === appState.currentStageIndex;
+        const stageDone = stage.tasks.filter(t => t.completed).length;
+        const stageTotal = stage.tasks.length;
+        const allDone = stageTotal > 0 && stageDone === stageTotal;
+
+        return `
+          <button
+            onclick="selectStage(${idx})"
+            class="w-full text-left px-3.5 py-3 rounded-xl flex items-center justify-between transition ${
+              isActive
+                ? 'bg-teal-900 text-sand-100 shadow-sm'
+                : 'text-teal-900/80 hover:bg-sand-200/60'
+            }"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <svg class="w-5 h-5 shrink-0 ${isActive ? 'text-sand-100' : 'text-teal-800'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                ${stage.icon}
+              </svg>
+              <span class="text-sm font-semibold truncate">${stage.shortTitle}</span>
+            </div>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+              isActive
+                ? 'bg-teal-800 text-sand-100'
+                : allDone
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-sand-200 text-teal-900/70'
+            }">
+              ${stageDone}/${stageTotal}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Render Mobile Bottom Navigation Tabs
+      const mobileNav = document.getElementById('mobileNav');
+      mobileNav.innerHTML = appState.stages.map((stage, idx) => {
+        const isActive = idx === appState.currentStageIndex;
+        const stageDone = stage.tasks.filter(t => t.completed).length;
+        const stageTotal = stage.tasks.length;
+
+        return `
+          <button
+            onclick="selectStage(${idx})"
+            class="flex flex-col items-center justify-center py-2 px-1 rounded-xl transition ${
+              isActive ? 'bg-teal-900 text-sand-100' : 'text-teal-900/65 active:bg-sand-100'
+            }"
+          >
+            <div class="relative">
+              <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                ${stage.icon}
+              </svg>
+              ${stageDone === stageTotal && stageTotal > 0 ? `<span class="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>` : ''}
+            </div>
+            <span class="text-[11px] font-semibold leading-tight truncate max-w-full">${stage.shortTitle}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Render Stage Header
+      document.getElementById('stageBadge').textContent = currentStage.phaseLabel;
+      document.getElementById('stageTitle').textContent = currentStage.title;
+      document.getElementById('stageSubtitle').innerHTML = `${currentStage.subtitle} <span class="inline-block font-semibold text-teal-900">(${appState.city})</span>`;
+
+      // Update Filter Buttons
+      const allBtn = document.getElementById('filterAllBtn');
+      const pendingBtn = document.getElementById('filterPendingBtn');
+      if (appState.filter === 'all') {
+        allBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-teal-900 shadow-xs transition';
+        pendingBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-900/70 hover:text-teal-900 transition';
+      } else {
+        pendingBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-teal-900 shadow-xs transition';
+        allBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-900/70 hover:text-teal-900 transition';
+      }
+
+      // Render Tasks
+      const visibleTasks = currentStage.tasks.filter(t => appState.filter === 'all' || !t.completed);
+      const taskContainer = document.getElementById('taskListContainer');
+
+      if (visibleTasks.length === 0) {
+        taskContainer.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-sand-200">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 mx-auto flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-lg text-teal-900">All steps complete in this phase!</h3>
+            <p class="text-sm text-teal-900/70 mt-1">You are ready to move on to the next phase of your move to ${appState.city}.</p>
+          </div>
+        `;
+      } else {
+        taskContainer.innerHTML = visibleTasks.map(task => {
+          const isTipOpen = !!appState.expandedTips[task.id];
+          const resolvedCityUrl = task.cityLinkKey ? cityPortal[task.cityLinkKey] : null;
+
+          return `
+            <div class="task-card bg-white rounded-2xl p-4 sm:p-5 border ${task.completed ? 'border-sand-200 bg-sand-50/60' : 'border-sand-300/80 shadow-xs'}">
+              <div class="flex items-start gap-3.5 sm:gap-4">
+                <!-- Large Touch-Friendly Completion Toggle -->
+                <button
+                  type="button"
+                  onclick="toggleTask('${task.id}')"
+                  aria-label="Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}"
+                  class="mt-0.5 w-7 h-7 rounded-xl border-2 flex items-center justify-center shrink-0 transition ${
+                    task.completed
+                      ? 'bg-teal-900 border-teal-900 text-sand-100'
+                      : 'border-sand-300 hover:border-teal-800 bg-sand-50'
+                  }"
+                >
+                  ${task.completed ? `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                  ` : ''}
+                </button>
+
+                <!-- Task Content -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <h3 class="font-display font-bold text-base sm:text-lg leading-snug ${task.completed ? 'line-through text-teal-900/50' : 'text-teal-900'}">
+                      ${task.title}
+                    </h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sand-100 text-teal-900/80 border border-sand-200 shrink-0">
+                      ${task.tag}
+                    </span>
+                  </div>
+
+                  <p class="text-sm leading-relaxed ${task.completed ? 'text-teal-900/45' : 'text-teal-900/75'}">
+                    ${task.desc}
+                  </p>
+
+                  <!-- Action Buttons Row (All Buttons Explicitly Visible & Wrap Cleanly) -->
+                  <div class="mt-3.5 flex flex-wrap items-center gap-2">
+                    ${task.draftTemplate ? `
+                      <button
+                        type="button"
+                        onclick="openAutoEmailModal('${task.draftTemplate}')"
+                        class="inline-flex items-center gap-1.5 text-xs font-semibold bg-teal-900 hover:bg-teal-800 text-sand-100 px-3.5 py-2 rounded-xl transition shadow-xs"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                        ${task.draftLabel || 'Auto-Draft Email'}
+                      </button>
+                    ` : ''}
+
+                    ${resolvedCityUrl ? `
+                      <a
+                        href="${resolvedCityUrl}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1.5 text-xs font-semibold bg-teal-100 hover:bg-teal-200/80 text-teal-900 px-3.5 py-2 rounded-xl transition"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                        ${task.cityLinkLabel} (${appState.city})
+                      </a>
+                    ` : ''}
+
+                    ${task.externalLink ? `
+                      <a
+                        href="${task.externalLink.url}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1.5 text-xs font-semibold bg-teal-100 hover:bg-teal-200/80 text-teal-900 px-3.5 py-2 rounded-xl transition"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                        ${task.externalLink.label}
+                      </a>
+                    ` : ''}
+
+                    ${task.tip ? `
+                      <button
+                        type="button"
+                        onclick="toggleTip('${task.id}')"
+                        class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-100/90 hover:bg-amber-100 px-3 py-2 rounded-xl transition"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ${isTipOpen ? 'Hide Local Tip' : 'Local Tip'}
+                      </button>
+                    ` : ''}
+
+                    ${task.isCustom ? `
+                      <button
+                        type="button"
+                        onclick="deleteCustomTask('${task.id}')"
+                        class="text-xs font-semibold text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-xl transition"
+                      >
+                        Remove
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  <!-- Expandable Insider Tip Box -->
+                  ${task.tip && isTipOpen ? `
+                    <div class="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs sm:text-sm text-teal-900/90 leading-relaxed">
+                      <span class="font-bold text-amber-800">Good to know in ${appState.city}:</span> ${task.tip}
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Update Footer Previous / Next Buttons
+      document.getElementById('prevStageBtn').disabled = appState.currentStageIndex === 0;
+      document.getElementById('nextStageBtn').disabled = appState.currentStageIndex === appState.stages.length - 1;
+    }
+
+    // Initialize Application on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderApp();
+    });
+  </script>
+</body>
+
+</html>
