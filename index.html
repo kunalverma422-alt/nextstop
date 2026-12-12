@@ -7,6 +7,8 @@
   <!-- Viewport configuration for mobile responsiveness and notched devices -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#F9F6F1">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NextStop">
@@ -111,17 +113,8 @@
   <header
     class="lg:hidden sticky top-0 z-30 bg-sand-100/95 backdrop-blur-md border-b border-sand-200 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-3">
-      <!-- Inline SVG Brand Icon (Crisp at all DPIs, zero external dependencies) -->
-      <div class="w-9 h-9 rounded-xl bg-teal-900 flex items-center justify-center text-sand-100 shadow-sm shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-        </svg>
-      </div>
-      <div>
-        <h1 class="font-display font-bold text-lg leading-tight text-teal-900">NextStop</h1>
-        <p class="text-xs text-teal-900/65">Germany Relocation Plan</p>
-      </div>
+      <img src="nextstop-logo.png" alt="NextStop" class="h-7 w-auto shrink-0">
+      <p class="text-xs text-teal-900/65 hidden sm:block">Germany Relocation Plan</p>
     </div>
 
     <!-- Compact Progress Badge on Mobile -->
@@ -142,17 +135,9 @@
       class="hidden lg:flex lg:w-80 lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-sand-200 bg-sand-50/70 p-6 justify-between">
       <div>
         <!-- Brand Header -->
-        <div class="flex items-center gap-3.5 mb-8">
-          <div class="w-11 h-11 rounded-2xl bg-teal-900 flex items-center justify-center text-sand-100 shadow-md">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="font-display font-bold text-xl text-teal-900 tracking-tight">NextStop</h1>
-            <p class="text-xs font-medium text-teal-900/60">Germany Move Checklist</p>
-          </div>
+        <div class="mb-8">
+          <img src="nextstop-logo.png" alt="NextStop" class="h-9 w-auto">
+          <p class="text-xs font-medium text-teal-900/60 mt-2">Germany Move Checklist</p>
         </div>
 
         <!-- Overall Progress Card -->
